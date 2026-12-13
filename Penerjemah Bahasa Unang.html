@@ -1,0 +1,778 @@
+<title>Penerjemah Bahasa Unang</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Penerjemah dua arah untuk Bahasa Unang, bahasa gaul remaja Jakarta: Indonesia ke Unang dan Unang ke Indonesia. Ketik kalimat, hasilnya muncul langsung di poster, dan setiap kata bisa diklik untuk melihat langkah pemindahan suku kata atau pilihan terjemahan lain. Tampilan poster merah dan kuning dengan huruf tebal. Juga dikenal sebagai bahasa terbalik, bahasa prokem, penerjemah bahasa gaul Jakarta.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Tata letak: kepala halaman, judul besar rata kiri, lalu dua kolom (input | poster hasil),
+   rincian langkah per kata, rumus dari video. Satu momen tegas: poster merah bergerigi. */
+:root {
+  --bg: #EFEEE8;
+  --surface: #FAF9F5;
+  --ink: #1D1816;
+  --muted: #6A615B;
+  --line: #D8D4CA;
+  --poster: #8E1E13;
+  --poster-ink: #F6C515;
+  --poster-soft: #F3E6D3;
+  --poster2: #2B211D;
+  --accent: #B3261E;
+  --mark: #F6C515;
+  --mark-ink: #1D1816;
+  --font-display: "Bricolage Grotesque", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #151110; --surface: #201A18; --ink: #F3EDE4; --muted: #A99F95; --line: #3A312D;
+    --poster: #9A2316; --poster-ink: #F7CB1F; --poster-soft: #F3E6D3; --poster2: #3A2B25;
+    --accent: #EE6A5D; --mark: #F7CB1F; --mark-ink: #1D1816;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #151110; --surface: #201A18; --ink: #F3EDE4; --muted: #A99F95; --line: #3A312D;
+  --poster: #9A2316; --poster-ink: #F7CB1F; --poster-soft: #F3E6D3; --poster2: #3A2B25;
+  --accent: #EE6A5D; --mark: #F7CB1F; --mark-ink: #1D1816;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.55;
+  padding-block: 20px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1080px; margin: 0 auto; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+/* Kepala */
+.top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-bottom: 14px; border-bottom: 2px solid var(--ink); }
+.mark { font-family: var(--font-display); font-weight: 800; font-size: 1.6rem; letter-spacing: -0.02em; font-variation-settings: "wdth" 82; }
+.mark span { color: var(--accent); }
+.tag { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+
+/* Judul */
+.hero { padding-block: 40px 28px; }
+h1 {
+  font-family: var(--font-display); font-weight: 800; font-variation-settings: "wdth" 80, "opsz" 96;
+  font-size: clamp(2.5rem, 7.2vw, 5.2rem); line-height: 0.98; letter-spacing: -0.03em;
+  margin: 0; max-width: 14ch; text-wrap: balance;
+}
+h1 em { font-style: normal; color: var(--accent); }
+.lede { margin: 18px 0 0; max-width: 56ch; color: var(--muted); font-size: 1.05rem; }
+
+/* Panggung */
+.stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: start; }
+@media (min-width: 880px) { .stage { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 36px; } }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
+.lab { display: block; font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+textarea#teks {
+  width: 100%; min-height: 128px; resize: vertical; display: block;
+  font-family: var(--font-body); font-size: 1.3rem; line-height: 1.4; font-weight: 500;
+  color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px;
+}
+textarea#teks::placeholder { color: var(--muted); }
+.meta { display: flex; justify-content: space-between; gap: 10px; margin-top: 6px; font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); }
+
+.opt { margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.opt .lab { margin: 0; }
+.seg { display: inline-flex; border: 1px solid var(--ink); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: transparent; padding: 6px 14px; font-size: 0.9rem; font-weight: 600; }
+.seg button + button { border-left: 1px solid var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+
+[hidden] { display: none !important; }
+.mode { margin-bottom: 26px; }
+.seg.big button { padding: 10px 20px; font-size: 1rem; }
+.poster.rev { --poster: var(--poster2); }
+.w.off { color: var(--poster-soft); opacity: .75; font-weight: 600; }
+.w.off[aria-pressed="true"] { color: var(--poster); opacity: 1; }
+.btn.ghost { background: transparent; color: var(--ink); }
+.btn.ghost:hover { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.cands { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 6px; }
+.cand { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 8px 12px; font-weight: 600; }
+.cand:hover { border-color: var(--ink); }
+.cand[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.cand small { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 500; opacity: .8; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  border: 1px solid var(--line); background: var(--bg); border-radius: 999px;
+  padding: 5px 13px; font-size: 0.92rem; font-weight: 500;
+  transition: border-color .15s, background .15s;
+}
+.chip:hover { border-color: var(--ink); }
+.ex { margin-top: 18px; }
+
+/* Poster hasil */
+.poster {
+  position: relative; background: var(--poster); color: var(--poster-ink);
+  padding: 22px 22px 34px; min-height: 230px; border-radius: 4px 4px 0 0; margin-bottom: 14px;
+}
+.poster::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -13px; height: 14px; background: var(--poster);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='14'%3E%3Cpath d='M0 0H26L13 14Z'/%3E%3C/svg%3E") repeat-x;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='14'%3E%3Cpath d='M0 0H26L13 14Z'/%3E%3C/svg%3E") repeat-x;
+}
+.poster .lab { color: var(--poster-soft); opacity: .85; }
+.out {
+  font-family: var(--font-display); font-weight: 800; font-variation-settings: "wdth" 84, "opsz" 72;
+  font-size: clamp(1.9rem, 4.4vw, 3rem); line-height: 1.12; letter-spacing: -0.015em;
+  white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; min-height: 3.4em;
+}
+.out .empty { color: var(--poster-soft); opacity: .7; font-weight: 600; font-size: 1.1rem; font-variation-settings: "wdth" 100; letter-spacing: 0; }
+.w {
+  display: inline; border: 0; background: none; padding: 0 2px; margin: 0 -2px;
+  font: inherit; font-variation-settings: inherit; letter-spacing: inherit; color: inherit; text-align: left;
+  border-radius: 4px; text-decoration: underline 3px transparent; text-underline-offset: 6px;
+  transition: text-decoration-color .15s, background .15s;
+}
+.w:hover { text-decoration-color: var(--poster-soft); }
+.w[aria-pressed="true"] { background: var(--poster-ink); color: var(--poster); }
+.w.ext:not([aria-pressed="true"]) { text-decoration: underline dotted 2px var(--poster-soft); text-underline-offset: 6px; }
+.poster-note { margin: 16px 0 0; font-size: 0.82rem; color: var(--poster-soft); opacity: .9; }
+.poster-note b { font-weight: 700; }
+
+.actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 22px; }
+.btn { border: 1px solid var(--ink); background: var(--ink); color: var(--bg); border-radius: 8px; padding: 9px 18px; font-weight: 700; font-size: 0.95rem; }
+.btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+.status { font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); min-height: 1.2em; }
+
+/* Rincian */
+.sec { padding-top: 56px; }
+h2 { font-family: var(--font-display); font-weight: 800; font-variation-settings: "wdth" 84, "opsz" 48; font-size: clamp(1.6rem, 3.4vw, 2.3rem); letter-spacing: -0.02em; line-height: 1.1; margin: 0 0 6px; text-wrap: balance; }
+.sub { margin: 0 0 22px; color: var(--muted); max-width: 62ch; }
+.detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (min-width: 880px) { .detail { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); } }
+.wordbar { margin-bottom: 16px; }
+.wordbar .chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+.steps { list-style: none; margin: 0; padding: 0; }
+.step { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 4px 14px; padding: 14px 0; border-top: 1px solid var(--line); }
+.step:first-child { border-top: 0; padding-top: 0; }
+.no { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--ink); display: grid; place-items: center; font-family: var(--font-mono); font-size: 0.8rem; font-weight: 700; }
+.step h3 { margin: 0; font-size: 0.82rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); align-self: center; }
+.step .val { grid-column: 2; font-family: var(--font-mono); font-size: clamp(1.3rem, 3.6vw, 1.9rem); font-weight: 700; letter-spacing: 0.01em; overflow-wrap: anywhere; line-height: 1.3; }
+.step .hint { grid-column: 2; font-size: 0.88rem; color: var(--muted); }
+.sep { color: var(--muted); font-weight: 400; margin: 0 1px; }
+.p { background: var(--mark); color: var(--mark-ink); border-radius: 3px; padding: 0 3px; }
+.m { color: var(--accent); }
+.s { text-decoration: underline 3px var(--accent); text-underline-offset: 5px; }
+.final { font-size: clamp(1.6rem, 4.6vw, 2.4rem) !important; }
+
+.side h3 { margin: 0 0 8px; font-family: var(--font-display); font-size: 1.15rem; font-weight: 800; }
+.badge { display: inline-block; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 700; padding: 3px 9px; border-radius: 4px; margin-bottom: 10px; }
+.badge.ok { background: var(--mark); color: var(--mark-ink); }
+.badge.ext { border: 1.5px solid var(--accent); color: var(--accent); }
+.badge.skip { border: 1.5px solid var(--muted); color: var(--muted); }
+.side p, .side li { font-size: 0.93rem; margin: 0 0 8px; }
+.side ul { padding-left: 18px; margin: 0; }
+
+/* Rumus */
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0; border-top: 2px solid var(--ink); }
+.rule { padding: 16px 18px 18px 0; }
+@media (min-width: 880px) { .rule + .rule { padding-left: 18px; border-left: 1px solid var(--line); } }
+.rule .n { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 700; color: var(--accent); }
+.rule h3 { margin: 4px 0 6px; font-family: var(--font-display); font-size: 1.25rem; font-weight: 800; font-variation-settings: "wdth" 88; }
+.rule p { margin: 0 0 10px; font-size: 0.92rem; color: var(--muted); }
+.rule .val { font-family: var(--font-mono); font-size: 1.35rem; font-weight: 700; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 28px; margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--line); }
+.facts div { font-size: 0.93rem; }
+.facts b { display: block; font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; font-weight: 700; }
+
+.ext-box { margin-top: 30px; }
+.ext-box ul { margin: 0; padding-left: 20px; max-width: 72ch; }
+.ext-box li { margin-bottom: 6px; }
+footer { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 0.85rem; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="mark">Unang<span>.</span></div>
+    <div class="tag">Bahasa gaul remaja Jakarta</div>
+  </header>
+
+  <section class="hero">
+    <h1>Tulis biasa. Keluar jadi <em>Unang.</em></h1>
+    <p class="lede">Ketik kalimat dalam bahasa Indonesia. Setiap kata dipecah per suku kata, suku kata terakhir dipindah ke depan, lalu dibungkus dengan awalan dan akhiran Unang.</p>
+  </section>
+
+  <div class="mode">
+    <div class="seg big" role="group" aria-label="Arah penerjemahan">
+      <button type="button" id="m-fwd" aria-pressed="true">Indonesia → Unang</button>
+      <button type="button" id="m-rev" aria-pressed="false">Unang → Indonesia</button>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div>
+      <div class="panel">
+        <label class="lab" for="teks" id="lab-in">Kalimat Indonesia</label>
+        <textarea id="teks" maxlength="300" spellcheck="false" placeholder="Contoh: saya mau makan">saya mau makan</textarea>
+        <div class="meta"><span id="hitung">0 kata</span><span id="batas">0/300</span></div>
+
+        <div class="opt" id="opsi">
+          <span class="lab" id="lab-satu">Kata satu suku kata</span>
+          <div class="seg" role="group" aria-labelledby="lab-satu">
+            <button type="button" id="satu-ubah" aria-pressed="true">Ubah</button>
+            <button type="button" id="satu-biar" aria-pressed="false">Biarkan</button>
+          </div>
+        </div>
+
+        <div class="ex">
+          <span class="lab">Coba contoh</span>
+          <div class="chips" id="contoh"></div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="poster" id="poster">
+        <span class="lab" id="lab-out">Hasil dalam Unang</span>
+        <p class="out" id="hasil" aria-live="polite"></p>
+        <p class="poster-note" id="catatan"></p>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn" id="salin">Salin hasil</button>
+        <button type="button" class="btn ghost" id="balik">Balik arah dengan hasil ini</button>
+        <span class="status" id="status" role="status"></span>
+      </div>
+    </div>
+  </div>
+
+  <section class="sec" aria-labelledby="h-rinci">
+    <h2 id="h-rinci">Lihat prosesnya, kata demi kata</h2>
+    <p class="sub" id="sub-rinci">Pilih satu kata, dari daftar ini atau langsung dari poster, untuk melihat langkahnya.</p>
+    <div class="detail">
+      <div class="panel">
+        <div class="chips wordbar" id="katabar"></div>
+        <ol class="steps" id="langkah"></ol>
+      </div>
+      <aside class="side panel" id="samping"></aside>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="h-rumus">
+    <h2 id="h-rumus">Rumus dari video</h2>
+    <p class="sub">Contoh yang sama dengan yang dipakai di video: <b>bola</b> menjadi <b>ulabonang</b>.</p>
+    <div class="rules" id="rumus"></div>
+    <div class="facts">
+      <div><b>Sejak</b>Sudah dipakai di sekolah sekitar 2012.</div>
+      <div><b>Untuk apa</b>Bercanda, meledek, dan terutama menyimpan rahasia, misalnya saat ada guru.</div>
+      <div><b>Masih terdengar</b>Di Menteng, Jakarta Pusat.</div>
+    </div>
+    <div class="ext-box">
+      <h2 style="font-size:1.35rem;margin-top:30px">Yang tidak ada di video</h2>
+      <p class="sub" style="margin-bottom:10px">Video hanya mencontohkan kata dua suku kata. Untuk kasus lain, halaman ini memakai perluasan aturan berikut. Kata yang terkena diberi garis putus-putus di poster dan label Perluasan di rincian.</p>
+      <ul>
+        <li>Kata satu suku kata (di, yang): tidak ada yang digeser, awalan dan akhiran tetap dipasang. Bisa dimatikan lewat pengaturan di atas.</li>
+        <li>Suku kata terakhir tertutup (makan, tidak): konsonan penutup ikut pindah bersama suku katanya.</li>
+        <li>Diftong ai, au, oi di akhir kata (mau, pantai) dihitung satu bunyi.</li>
+        <li>Kata tanpa vokal atau berisi angka dan simbol dibiarkan.</li>
+      </ul>
+    </div>
+    <div class="ext-box">
+      <h2 style="font-size:1.35rem;margin-top:30px">Cara membaca Unang kembali</h2>
+      <p class="sub" style="margin-bottom:10px">Membaca balik lebih licin daripada menulis, karena rumusnya menghilangkan sebagian informasi. Mesin balik bekerja begini.</p>
+      <ul>
+        <li>Buang awalan u dan akhiran n + vokal + ng. Vokal di akhiran memberi tahu vokal asli suku kata yang dulu dipindah (-nang berarti a, -nung berarti u, dan seterusnya).</li>
+        <li>Suku kata pertama yang tersisa selalu bervokal a. Dialah suku kata yang dulu dipindah. Batasnya bisa jatuh di beberapa tempat, jadi mesin mencoba semuanya.</li>
+        <li>Setiap kemungkinan diuji dengan menerjemahkannya maju lagi. Hanya yang hasilnya persis sama yang dipertahankan.</li>
+        <li>Kemungkinan diurutkan memakai kamus kecil berisi kata umum dan aturan pola bunyi bahasa Indonesia. Nama orang dan kata gaul di luar kamus bisa jadi tebakan. Pilih kemungkinan lain di panel samping bila perlu.</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>Aturan disusun dari video @lompatmasa. Bagian bertanda Perluasan adalah tebakan yang konsisten dengan aturan, bukan ketentuan resmi.</footer>
+</div>
+
+<script>
+/* Mesin Bahasa Unang (dua arah).
+   Dari video: pindahkan suku kata terakhir ke depan, vokalnya jadi "a",
+   tambah "u" di depan, tutup dengan n + vokal asli + ng.
+   Perluasan (tidak ada di video): kata 1 suku kata, suku kata tertutup, diftong akhir.
+   Arah balik: membuat semua kandidat kata asli, mengujinya dengan arah maju,
+   lalu mengurutkan dengan kamus kecil dan aturan pola bunyi. */
+var Unang = (function () {
+  var VOWELS = 'aeiou';
+  var DIGRAPHS = ['ng', 'ny', 'sy', 'kh'];
+
+  function toUnits(w, merge) {
+    var u = [], i = 0;
+    while (i < w.length) {
+      var two = w.slice(i, i + 2);
+      if (DIGRAPHS.indexOf(two) >= 0) { u.push({ t: two, v: false }); i += 2; }
+      else { u.push({ t: w[i], v: VOWELS.indexOf(w[i]) >= 0 }); i += 1; }
+    }
+    var n = u.length;
+    if (merge !== false && n >= 2 && u[n - 1].v && u[n - 2].v) {
+      var pair = u[n - 2].t + u[n - 1].t;
+      if (pair === 'ai' || pair === 'au' || pair === 'oi') {
+        u.splice(n - 2, 2, { t: pair, v: true, diph: true });
+      }
+    }
+    return u;
+  }
+
+  function syllabify(units) {
+    var nuc = [];
+    units.forEach(function (x, i) { if (x.v) nuc.push(i); });
+    if (!nuc.length) return null;
+    var cuts = [0];
+    for (var k = 0; k < nuc.length - 1; k++) {
+      var a = nuc[k], b = nuc[k + 1], c = b - a - 1, cut;
+      if (c === 0) cut = b;
+      else if (c === 1) cut = a + 1;
+      else cut = a + 2;
+      cuts.push(cut);
+    }
+    cuts.push(units.length);
+    var out = [];
+    for (var s = 0; s < cuts.length - 1; s++) {
+      var part = units.slice(cuts[s], cuts[s + 1]);
+      var ni = -1;
+      part.forEach(function (x, i) { if (x.v) ni = i; });
+      out.push({
+        text: part.map(function (x) { return x.t; }).join(''),
+        onset: part.slice(0, ni).map(function (x) { return x.t; }).join(''),
+        nucleus: part[ni].t,
+        coda: part.slice(ni + 1).map(function (x) { return x.t; }).join('')
+      });
+    }
+    return out;
+  }
+
+  function matchCase(orig, res) {
+    if (!res) return res;
+    if (orig.length > 1 && orig === orig.toUpperCase()) return res.toUpperCase();
+    if (orig[0] !== orig[0].toLowerCase()) return res[0].toUpperCase() + res.slice(1);
+    return res;
+  }
+
+  /* ---------- Arah maju: Indonesia -> Unang ---------- */
+  function transform(word, opts) {
+    opts = opts || {};
+    var lower = word.toLowerCase();
+    var base = { orig: word, result: word, unchanged: true, notes: [], extended: false };
+    if (!/^[a-z]+$/.test(lower)) { base.reason = 'Kata ini mengandung huruf di luar a–z, jadi dibiarkan.'; return base; }
+    var syl = syllabify(toUnits(lower));
+    if (!syl) { base.reason = 'Tidak ada vokal, jadi tidak ada suku kata yang bisa dipindah.'; return base; }
+    if (syl.length === 1 && opts.single === 'keep') {
+      base.reason = 'Kata satu suku kata dibiarkan sesuai pengaturan.'; base.syl = syl; return base;
+    }
+    var last = syl[syl.length - 1];
+    var rest = syl.slice(0, -1).map(function (s) { return s.text; });
+    var movedA = last.onset + 'a' + last.coda;
+    var vowel = last.nucleus.charAt(last.nucleus.length - 1);
+    var suffix = 'n' + vowel + 'ng';
+    var notes = [];
+    if (syl.length === 1) notes.push('Kata satu suku kata: tidak ada yang digeser, tetapi awalan dan akhiran tetap dipasang.');
+    if (last.coda) notes.push('Suku kata terakhir tertutup (' + last.text + '): konsonan penutupnya ikut pindah.');
+    if (last.nucleus.length === 2) notes.push('Diftong "' + last.nucleus + '" di akhir kata dihitung satu bunyi; akhiran memakai huruf terakhirnya (' + vowel + ').');
+    var res = 'u' + movedA + rest.join('') + suffix;
+    return {
+      orig: word, lower: lower, syl: syl.map(function (s) { return s.text; }),
+      moved: last.text, movedA: movedA, rest: rest, prefix: 'u', suffix: suffix, vowel: vowel,
+      vowelChanged: movedA !== last.text,
+      result: matchCase(word, res), unchanged: false, notes: notes, extended: notes.length > 0
+    };
+  }
+
+  function tokenize(text) {
+    return text.split(/([A-Za-z]+)/).filter(function (p) { return p !== ''; })
+      .map(function (p) { return /^[A-Za-z]+$/.test(p) ? { word: true, text: p } : { word: false, text: p }; });
+  }
+
+  function convert(text, opts) {
+    return tokenize(text).map(function (tk) {
+      return tk.word ? { word: true, text: tk.text, info: transform(tk.text, opts) } : tk;
+    });
+  }
+
+  /* ---------- Arah balik: Unang -> Indonesia ---------- */
+  var DICT = {};
+  ('saya aku kamu kau dia ia kami kita mereka anda engkau gue gua lo lu elu ini itu sini situ sana ada tidak bukan belum sudah ' +
+   'akan sedang masih juga lagi sangat sekali banget dan atau tetapi tapi karena kalau jika agar supaya yang di ke dari untuk ' +
+   'dengan pada dalam oleh bagi tentang seperti sama antara sampai hingga sejak makan minum tidur bangun jalan lari duduk berdiri ' +
+   'datang pergi pulang masuk keluar naik turun buka tutup ambil bawa beli jual kasih beri kirim terima baca tulis lihat dengar ' +
+   'bicara bilang kata tanya jawab main kerja belajar ajar mau ingin suka cinta sayang benci takut berani tahu tau paham ngerti ' +
+   'kenal ingat lupa cari temu pakai guna bantu tolong tunggu tinggal senyum tawa nangis marah sedih senang bahagia capek lelah ' +
+   'lapar haus kenyang sakit sehat orang anak ibu bapak ayah kakak adik teman kawan guru murid siswa sekolah kelas buku pensil ' +
+   'pena tas meja kursi rumah kamar pintu jendela mobil motor sepeda bola kucing anjing ikan ayam nasi roti air kopi teh susu ' +
+   'gula garam uang waktu hari jam menit tahun bulan minggu pagi siang sore malam kemarin besok sekarang nanti tadi jakarta kota ' +
+   'jalan desa negara dunia hidup mati nama kabar rahasia besar kecil panjang pendek tinggi rendah baru lama bagus baik jelek ' +
+   'buruk cantik ganteng pintar bodoh cepat lambat pelan mahal murah banyak sedikit semua setiap beberapa satu dua tiga empat ' +
+   'lima enam tujuh delapan sembilan sepuluh seratus seribu apa siapa kapan dimana mana kenapa mengapa bagaimana gimana berapa ' +
+   'bisa boleh harus perlu mesti jangan ayo yuk deh dong sih kok lah kan nih tuh biar bener betul salah benar ya enggak nggak ' +
+   'gak engga tak ga pacar cowok cewek bapak mama papa nenek kakek om tante bos kerja kantor pasar toko warung jajan kantin ' +
+   'ujian tugas nilai pr rapor pelajaran bahasa inggris matematika olahraga musik lagu film hape ponsel laptop internet ' +
+   'rumah pulang libur jalan-jalan liburan ketemu bareng sendiri berdua bersama lagi dulu nanti habis abis udah belom ' +
+   'lucu seru asik keren kece gaul santai bete galau baper cemen jago hebat lemot gampang susah mudah sulit enak ' +
+   'ngomong cerita dengerin nonton denger ngobrol nyanyi nari gambar foto video ' +
+   'pindah ganti ubah tukar pilih tentu pasti mungkin kayaknya katanya pantai sungai pakai sampai selesai lantai ramai damai pulau kerbau harimau pisau kacau').split(/\s+/).forEach(function (w) { if (w) DICT[w] = 1; });
+
+  var ONSETS = ['bl', 'br', 'dr', 'fl', 'fr', 'gl', 'gr', 'kl', 'kr', 'pl', 'pr', 'sl', 'sm', 'sn', 'sp', 'st', 'sk', 'sw', 'tr', 'ps', 'pn', 'kw', 'str', 'spr', 'skr', 'spl'];
+  var CODAS = ['k', 't', 'p', 'n', 'ng', 'r', 'l', 's', 'h', 'm', 'b', 'd', 'g'];
+
+  function plausibility(orig, j, ni) {
+    var s = DICT[orig] ? 12 : 0;
+    var syl = syllabify(toUnits(orig));
+    if (syl) syl.forEach(function (sy) {
+      var on = toUnits(sy.onset, false).map(function (x) { return x.t; });
+      if (on.length >= 2 && ONSETS.indexOf(on.join('')) < 0) s -= 5;
+      var co = toUnits(sy.coda, false).map(function (x) { return x.t; });
+      if (co.length >= 2) s -= 5;
+      else if (co.length === 1 && CODAS.indexOf(co[0]) < 0) s -= 2;
+    });
+    return s - 0.1 * j - (ni ? 0.5 : 0);
+  }
+
+  function decode(word) {
+    var lower = word.toLowerCase();
+    var out = { orig: word, ok: false, cands: [], reason: '' };
+    var m = /^u([a-z]+)n([aeiou])ng$/.exec(lower);
+    if (!m) { out.reason = 'Tidak berawalan u dan berakhiran n + vokal + ng, jadi ini bukan Unang. Kata dibiarkan.'; return out; }
+    var core = m[1], V = m[2];
+    var units = toUnits(core, false);
+    var fi = -1;
+    units.forEach(function (x, i) { if (fi < 0 && x.v) fi = i; });
+    if (fi < 0) { out.reason = 'Setelah awalan u tidak ada vokal, jadi bukan Unang. Kata dibiarkan.'; return out; }
+    if (units[fi].t !== 'a') { out.reason = 'Suku kata pertama setelah u seharusnya bervokal a, jadi ini bukan Unang. Kata dibiarkan.'; return out; }
+    var q = units.length;
+    for (var i = fi + 1; i < units.length; i++) { if (units[i].v) { q = i; break; } }
+    var onset = units.slice(0, fi).map(function (x) { return x.t; }).join('');
+    var seen = {}, cands = [];
+    for (var end = fi + 1; end <= q; end++) {
+      var coda = units.slice(fi + 1, end).map(function (x) { return x.t; }).join('');
+      var rest = units.slice(end).map(function (x) { return x.t; }).join('');
+      var nuclei = [V];
+      if (!coda) { if (V === 'u') nuclei.push('au'); if (V === 'i') nuclei.push('ai', 'oi'); }
+      nuclei.forEach(function (N, ni) {
+        var moved = onset + N + coda, orig = rest + moved;
+        if (seen[orig]) return;
+        var back = transform(orig, { single: 'change' });
+        if (back.unchanged || back.result.toLowerCase() !== lower) return;
+        seen[orig] = 1;
+        cands.push({ word: orig, core: core, movedA: onset + 'a' + coda, moved: moved, rest: rest, vowel: V,
+          inDict: !!DICT[orig], score: plausibility(orig, end - fi - 1, ni) });
+      });
+    }
+    if (!cands.length) { out.reason = 'Tidak ada kata asli yang cocok dengan bentuk ini. Kata dibiarkan.'; return out; }
+    cands.sort(function (a, b) { return b.score - a.score; });
+    out.ok = true; out.cands = cands.slice(0, 5); out.core = core; out.vowel = V;
+    return out;
+  }
+
+  function decodeText(text) {
+    return tokenize(text).map(function (tk) {
+      return tk.word ? { word: true, text: tk.text, dec: decode(tk.text) } : tk;
+    });
+  }
+
+  return { transform: transform, convert: convert, tokenize: tokenize, decode: decode, decodeText: decodeText, matchCase: matchCase };
+})();
+if (typeof module !== 'undefined') module.exports = Unang;
+
+</script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var teks = $('teks'), hasil = $('hasil'), catatan = $('catatan'), katabar = $('katabar'),
+      langkah = $('langkah'), samping = $('samping'), status = $('status'), poster = $('poster');
+  var state = { dir: 'fwd', single: 'change', sel: 0, pick: {} };
+
+  var FWD_EX = ['saya mau makan', 'aku bawa bola', 'Bimo', 'kamu siapa', 'besok kita main bola', 'jangan bilang guru'];
+  function toUnang(s) { return Unang.convert(s, { single: 'change' }).map(function (t) { return t.word ? t.info.result : t.text; }).join(''); }
+  var EX = { fwd: FWD_EX, rev: FWD_EX.map(toUnang) };
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function span(cls, t) { return el('span', cls, t); }
+  function join(parts) {
+    var f = document.createDocumentFragment();
+    parts.filter(function (p) { return p && p.t !== ''; }).forEach(function (p, i) {
+      if (i) f.appendChild(span('sep', '-'));
+      f.appendChild(span(p.c || '', p.t));
+    });
+    return f;
+  }
+  function opts() { return { single: state.single === 'keep' ? 'keep' : 'change' }; }
+  function isRev() { return state.dir === 'rev'; }
+
+  function stepRow(n, title, valNode, hint, final) {
+    var li = el('li', 'step');
+    li.appendChild(el('div', 'no', String(n)));
+    li.appendChild(el('h3', '', title));
+    var v = el('div', 'val' + (final ? ' final' : ''));
+    v.appendChild(valNode);
+    li.appendChild(v);
+    if (hint) li.appendChild(el('div', 'hint', hint));
+    return li;
+  }
+  function chunks(arr) { return arr.map(function (t) { return { t: t }; }); }
+
+  /* Langkah arah maju */
+  function buildSteps(info) {
+    var rows = [], rest = chunks(info.rest);
+    rows.push(stepRow(1, 'Pecah suku kata', join(chunks(info.syl)),
+      info.syl.length === 1 ? 'Hanya satu suku kata.' : 'Suku kata terakhir: ' + info.moved + '.'));
+    rows.push(stepRow(2, 'Pindah ke depan', join([{ t: info.moved, c: 'm' }].concat(rest)),
+      info.syl.length === 1 ? 'Tidak ada yang bisa digeser.' : 'Suku kata terakhir sekarang di depan.'));
+    rows.push(stepRow(3, 'Vokal jadi a', join([{ t: info.movedA, c: 'm' }].concat(rest)),
+      info.vowelChanged ? info.moved + ' menjadi ' + info.movedA + '.' : 'Vokalnya sudah a, jadi tidak berubah.'));
+    rows.push(stepRow(4, 'Awalan u', join([{ t: 'u', c: 'p' }, { t: info.movedA, c: 'm' }].concat(rest)), 'Huruf u dipasang di depan.'));
+    rows.push(stepRow(5, 'Tutup dengan akhiran',
+      join([{ t: 'u', c: 'p' }, { t: info.movedA, c: 'm' }].concat(rest, [{ t: info.suffix, c: 's' }])),
+      'n + ' + info.vowel + ' + ng, memakai vokal asli suku kata terakhir (' + info.vowel + ').', true));
+    return rows;
+  }
+
+  /* Langkah arah balik */
+  function buildStepsRev(cd) {
+    var V = cd.vowel, suf = 'n' + V + 'ng', rows = [];
+    var rest = cd.rest ? [{ t: cd.rest }] : [];
+    rows.push(stepRow(1, 'Periksa bentuk', join([{ t: 'u', c: 'p' }, { t: cd.core }, { t: suf, c: 's' }]),
+      'Berawalan u dan berakhiran -' + suf + ', jadi ini Unang. Vokal asli suku kata yang dipindah: ' + V + '.'));
+    rows.push(stepRow(2, 'Buang awalan dan akhiran', join([{ t: cd.core }]), 'Yang tersisa: ' + cd.core + '.'));
+    rows.push(stepRow(3, 'Ambil suku kata pertama', join([{ t: cd.movedA, c: 'm' }].concat(rest)),
+      'Suku kata pertama selalu bervokal a. Itulah yang dulu dipindah ke depan.'));
+    rows.push(stepRow(4, 'Kembalikan vokal', join([{ t: cd.moved, c: 'm' }].concat(rest)),
+      cd.moved !== cd.movedA ? cd.movedA + ' kembali menjadi ' + cd.moved + ', sesuai akhiran -' + suf + '.'
+        : 'Akhiran -' + suf + ' berarti vokal aslinya ' + V + ', jadi tidak berubah.'));
+    rows.push(stepRow(5, 'Pindah ke belakang', join(rest.concat([{ t: cd.moved, c: 'm' }])),
+      'Suku kata itu kembali ke ujung kata.', true));
+    return rows;
+  }
+
+  function wordTokens(conv) { return conv.filter(function (t) { return t.word; }); }
+
+  /* Satu "tampilan" per kata: teks sumber, hasil, kelas */
+  function views(conv) {
+    return wordTokens(conv).map(function (tk, idx) {
+      if (!isRev()) {
+        return { src: tk.text, out: tk.info.result, cls: tk.info.extended ? 'ext' : '', info: tk.info };
+      }
+      var d = tk.dec;
+      if (!d.ok) return { src: tk.text, out: tk.text, cls: 'off', dec: d };
+      var ci = state.pick[idx] || 0;
+      if (ci >= d.cands.length) ci = 0;
+      var c = d.cands[ci];
+      return { src: tk.text, out: Unang.matchCase(tk.text, c.word), cls: c.inDict ? '' : 'ext', dec: d, ci: ci, cand: c };
+    });
+  }
+
+  function renderOutput(conv, vs) {
+    hasil.textContent = '';
+    if (!vs.length) {
+      hasil.appendChild(span('empty', isRev() ? 'Ketik kalimat Unang di kolom sebelah kiri.' : 'Ketik kalimat di kolom sebelah kiri.'));
+      return;
+    }
+    var wi = 0;
+    conv.forEach(function (t) {
+      if (!t.word) { hasil.appendChild(document.createTextNode(t.text)); return; }
+      var idx = wi++, v = vs[idx];
+      var b = el('button', 'w' + (v.cls ? ' ' + v.cls : ''), v.out);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', idx === state.sel ? 'true' : 'false');
+      b.setAttribute('aria-label', v.out + ', dari kata ' + v.src);
+      b.addEventListener('click', function () { state.sel = idx; update(); });
+      hasil.appendChild(b);
+    });
+  }
+
+  function renderBar(vs) {
+    katabar.textContent = '';
+    vs.forEach(function (v, idx) {
+      var b = el('button', 'chip', v.src);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', idx === state.sel ? 'true' : 'false');
+      b.addEventListener('click', function () { state.sel = idx; update(); });
+      katabar.appendChild(b);
+    });
+  }
+
+  function renderDetail(vs) {
+    langkah.textContent = ''; samping.textContent = '';
+    if (!vs.length) { langkah.appendChild(el('li', 'hint', 'Belum ada kata untuk dirinci.')); return; }
+    var v = vs[state.sel];
+    samping.appendChild(el('h3', '', v.src + '  →  ' + v.out));
+
+    if (!isRev()) {
+      var info = v.info;
+      if (info.unchanged) {
+        samping.appendChild(el('span', 'badge skip', 'Dibiarkan'));
+        samping.appendChild(el('p', '', info.reason));
+        langkah.appendChild(el('li', 'hint', 'Tidak ada langkah yang dijalankan untuk kata ini.'));
+        return;
+      }
+      buildSteps(info).forEach(function (r) { langkah.appendChild(r); });
+      if (info.extended) {
+        samping.appendChild(el('span', 'badge ext', 'Perluasan'));
+        samping.appendChild(el('p', '', 'Kasus ini tidak dicontohkan di video, jadi hasilnya mengikuti perluasan aturan:'));
+        var ul = el('ul');
+        info.notes.forEach(function (n) { ul.appendChild(el('li', '', n)); });
+        samping.appendChild(ul);
+      } else {
+        samping.appendChild(el('span', 'badge ok', 'Sesuai video'));
+        samping.appendChild(el('p', '', 'Kata dua suku kata dengan suku kata terakhir terbuka, persis seperti contoh di video.'));
+      }
+      return;
+    }
+
+    if (!v.dec.ok) {
+      samping.appendChild(el('span', 'badge skip', 'Bukan Unang'));
+      samping.appendChild(el('p', '', v.dec.reason));
+      langkah.appendChild(el('li', 'hint', 'Tidak ada langkah yang dijalankan untuk kata ini.'));
+      return;
+    }
+    buildStepsRev(v.cand).forEach(function (r) { langkah.appendChild(r); });
+    if (v.cand.inDict) {
+      samping.appendChild(el('span', 'badge ok', 'Ada di kamus'));
+      samping.appendChild(el('p', '', 'Kata ini dikenali di kamus kecil halaman ini.'));
+    } else {
+      samping.appendChild(el('span', 'badge ext', 'Tebakan'));
+      samping.appendChild(el('p', '', 'Kata ini tidak ada di kamus kecil, jadi dipilih dari pola bunyi bahasa Indonesia. Bisa jadi nama orang atau kata gaul.'));
+    }
+    if (v.dec.cands.length > 1) {
+      samping.appendChild(el('span', 'lab', 'Kemungkinan lain'));
+      var list = el('ul', 'cands');
+      v.dec.cands.forEach(function (c, i) {
+        var li = el('li'), b = el('button', 'cand');
+        b.type = 'button';
+        b.setAttribute('aria-pressed', i === v.ci ? 'true' : 'false');
+        b.appendChild(span('', Unang.matchCase(v.src, c.word)));
+        b.appendChild(el('small', '', c.inDict ? 'kamus' : 'tebakan'));
+        b.addEventListener('click', function () { state.pick[state.sel] = i; update(); });
+        li.appendChild(b); list.appendChild(li);
+      });
+      samping.appendChild(list);
+    }
+  }
+
+  function plain(conv, vs) {
+    var wi = 0;
+    return conv.map(function (t) { return t.word ? vs[wi++].out : t.text; }).join('');
+  }
+
+  function update() {
+    var raw = teks.value;
+    var conv = isRev() ? Unang.decodeText(raw) : Unang.convert(raw, opts());
+    var vs = views(conv);
+    if (state.sel >= vs.length) state.sel = 0;
+    $('hitung').textContent = vs.length + ' kata';
+    $('batas').textContent = raw.length + '/300';
+    renderOutput(conv, vs); renderBar(vs); renderDetail(vs);
+
+    var ext = vs.filter(function (v) { return v.cls === 'ext'; }).length;
+    var off = vs.filter(function (v) { return v.cls === 'off'; }).length;
+    catatan.textContent = '';
+    function line(n, rest) {
+      var p = el('span'); p.appendChild(el('b', '', n + ' kata')); p.appendChild(document.createTextNode(rest)); catatan.appendChild(p);
+    }
+    if (!isRev() && ext) line(ext, ' memakai perluasan aturan (garis putus-putus). Klik kata untuk melihat alasannya.');
+    if (isRev() && ext) line(ext, ' berupa tebakan (garis putus-putus). Klik kata untuk memilih kemungkinan lain.');
+    if (isRev() && off) { if (ext) catatan.appendChild(document.createElement('br')); line(off, ' bukan Unang dan dibiarkan apa adanya.'); }
+    update.last = plain(conv, vs);
+  }
+
+  function renderExamples() {
+    var box = $('contoh'); box.textContent = '';
+    EX[state.dir].forEach(function (t) {
+      var b = el('button', 'chip', t); b.type = 'button';
+      b.addEventListener('click', function () { teks.value = t; state.sel = 0; state.pick = {}; update(); teks.focus(); });
+      box.appendChild(b);
+    });
+  }
+
+  function applyDir() {
+    var rev = isRev();
+    $('m-fwd').setAttribute('aria-pressed', String(!rev));
+    $('m-rev').setAttribute('aria-pressed', String(rev));
+    $('lab-in').textContent = rev ? 'Kalimat Unang' : 'Kalimat Indonesia';
+    $('lab-out').textContent = rev ? 'Hasil dalam bahasa Indonesia' : 'Hasil dalam Unang';
+    teks.placeholder = rev ? 'Contoh: uwanwanang ukasunang usyarainang' : 'Contoh: saya mau makan';
+    poster.classList.toggle('rev', rev);
+    $('opsi').hidden = rev;
+    $('sub-rinci').textContent = rev
+      ? 'Pilih satu kata untuk melihat cara membacanya kembali dan kemungkinan terjemahan lainnya.'
+      : 'Pilih satu kata, dari daftar ini atau langsung dari poster, untuk melihat langkahnya.';
+    renderExamples();
+  }
+
+  function setDir(dir, text) {
+    state.dir = dir; state.sel = 0; state.pick = {};
+    teks.value = text;
+    applyDir(); update();
+  }
+  $('m-fwd').addEventListener('click', function () { if (isRev()) setDir('fwd', EX.fwd[0]); });
+  $('m-rev').addEventListener('click', function () { if (!isRev()) setDir('rev', EX.rev[0]); });
+
+  function setSingle(mode) {
+    state.single = mode;
+    $('satu-ubah').setAttribute('aria-pressed', String(mode === 'change'));
+    $('satu-biar').setAttribute('aria-pressed', String(mode === 'keep'));
+    update();
+  }
+  $('satu-ubah').addEventListener('click', function () { setSingle('change'); });
+  $('satu-biar').addEventListener('click', function () { setSingle('keep'); });
+
+  teks.addEventListener('input', function () { state.sel = 0; state.pick = {}; update(); });
+
+  var timer;
+  function say(msg) { status.textContent = msg; clearTimeout(timer); timer = setTimeout(function () { status.textContent = ''; }, 2400); }
+
+  $('salin').addEventListener('click', function () {
+    var out = update.last || '';
+    if (!out.trim()) { say('Belum ada hasil untuk disalin.'); return; }
+    var fallback = function () {
+      var r = document.createRange(); r.selectNodeContents(hasil);
+      var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+      say('Teks terpilih, tekan Ctrl+C untuk menyalin.');
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(out).then(function () { say('Tersalin.'); }, fallback);
+    } else fallback();
+  });
+
+  $('balik').addEventListener('click', function () {
+    var out = update.last || '';
+    if (!out.trim()) { say('Belum ada hasil untuk dibalik.'); return; }
+    setDir(isRev() ? 'fwd' : 'rev', out);
+    say('Hasil dipindah ke kolom masukan.');
+  });
+
+  /* Bagian rumus: dibangun dari mesin yang sama, dengan contoh "bola". */
+  (function () {
+    var info = Unang.transform('bola'), rest = chunks(info.rest);
+    var rows = [
+      ['Pindah', 'Suku kata terakhir maju ke depan.', join([{ t: info.moved, c: 'm' }].concat(rest))],
+      ['Vokal jadi a', 'Vokal suku kata yang pindah diganti a. Pada la sudah a.', join([{ t: info.movedA, c: 'm' }].concat(rest))],
+      ['Awalan u', 'Tambah u di depan.', join([{ t: 'u', c: 'p' }, { t: info.movedA, c: 'm' }].concat(rest))],
+      ['Akhiran', 'Tutup dengan n + vokal asli + ng.', join([{ t: 'u', c: 'p' }, { t: info.movedA, c: 'm' }].concat(rest, [{ t: info.suffix, c: 's' }]))]
+    ];
+    rows.forEach(function (r, i) {
+      var d = el('div', 'rule');
+      d.appendChild(el('div', 'n', 'Langkah ' + (i + 1)));
+      d.appendChild(el('h3', '', r[0]));
+      d.appendChild(el('p', '', r[1]));
+      var v = el('div', 'val'); v.appendChild(r[2]); d.appendChild(v);
+      $('rumus').appendChild(d);
+    });
+  })();
+
+  applyDir();
+  update();
+})();
+</script>
